@@ -7,19 +7,30 @@ namespace YMH219_SpeechApp.Services;
 /// </summary>
 public class TextToSpeechService : IDisposable
 {
-    private readonly SpeechSynthesizer _synthesizer;
+    private SpeechSynthesizer? _synthesizer;
 
-    public SynthesizerState State => _synthesizer.State;
+    public bool IsAvailable => _synthesizer != null;
+    public string? InitializationError { get; private set; }
+    public SynthesizerState State => _synthesizer?.State ?? SynthesizerState.Ready;
 
     public event Action<SynthesizerState>? StateChanged;
     public event Action? SpeakCompleted;
 
     public TextToSpeechService()
     {
-        _synthesizer = new SpeechSynthesizer();
-        _synthesizer.SetOutputToDefaultAudioDevice();
-        _synthesizer.StateChanged += (_, e) => StateChanged?.Invoke(e.State);
-        _synthesizer.SpeakCompleted += (_, _) => SpeakCompleted?.Invoke();
+        try
+        {
+            _synthesizer = new SpeechSynthesizer();
+            _synthesizer.SetOutputToDefaultAudioDevice();
+            _synthesizer.StateChanged += (_, e) => StateChanged?.Invoke(e.State);
+            _synthesizer.SpeakCompleted += (_, _) => SpeakCompleted?.Invoke();
+        }
+        catch (Exception ex)
+        {
+            InitializationError = $"Ses sentezleyici başlatılamadı: {ex.Message}";
+            try { _synthesizer?.Dispose(); } catch { }
+            _synthesizer = null;
+        }
     }
 
     /// <summary>
@@ -27,6 +38,9 @@ public class TextToSpeechService : IDisposable
     /// </summary>
     public List<string> GetInstalledVoiceNames()
     {
+        if (_synthesizer == null)
+            return new List<string>();
+
         try
         {
             return _synthesizer
@@ -43,7 +57,7 @@ public class TextToSpeechService : IDisposable
 
     public void SelectVoice(string voiceName)
     {
-        if (string.IsNullOrWhiteSpace(voiceName))
+        if (_synthesizer == null || string.IsNullOrWhiteSpace(voiceName))
             return;
 
         _synthesizer.SelectVoice(voiceName);
@@ -54,6 +68,8 @@ public class TextToSpeechService : IDisposable
     /// </summary>
     public void SetRate(int rate)
     {
+        if (_synthesizer == null)
+            return;
         _synthesizer.Rate = Math.Clamp(rate, -10, 10);
     }
 
@@ -62,11 +78,16 @@ public class TextToSpeechService : IDisposable
     /// </summary>
     public void SetVolume(int volume)
     {
+        if (_synthesizer == null)
+            return;
         _synthesizer.Volume = Math.Clamp(volume, 0, 100);
     }
 
     public void SpeakAsync(string text)
     {
+        if (_synthesizer == null)
+            throw new InvalidOperationException(InitializationError ?? "Text-to-Speech motoru kullanılamıyor.");
+
         if (string.IsNullOrWhiteSpace(text))
             throw new ArgumentException("Okunacak metin boş olamaz.");
 
@@ -82,7 +103,7 @@ public class TextToSpeechService : IDisposable
 
     public void Pause()
     {
-        if (_synthesizer.State == SynthesizerState.Speaking)
+        if (_synthesizer?.State == SynthesizerState.Speaking)
         {
             _synthesizer.Pause();
         }
@@ -90,7 +111,7 @@ public class TextToSpeechService : IDisposable
 
     public void Resume()
     {
-        if (_synthesizer.State == SynthesizerState.Paused)
+        if (_synthesizer?.State == SynthesizerState.Paused)
         {
             _synthesizer.Resume();
         }
@@ -98,15 +119,15 @@ public class TextToSpeechService : IDisposable
 
     public void Stop()
     {
-        _synthesizer.SpeakAsyncCancelAll();
+        _synthesizer?.SpeakAsyncCancelAll();
     }
 
     public void Dispose()
     {
         try
         {
-            _synthesizer.SpeakAsyncCancelAll();
-            _synthesizer.Dispose();
+            _synthesizer?.SpeakAsyncCancelAll();
+            _synthesizer?.Dispose();
         }
         catch
         {
