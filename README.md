@@ -11,7 +11,7 @@
 ## Kurulum ve Çalıştırma Adımları
 1. Depoyu bilgisayarınıza klonlayın:
    ```bash
-   git clone https://github.com/<kullanici-adi>/YMH219-SpeechApp.git
+   git clone https://github.com/Fatihkardg/YMH219-SpeechApp.git
    cd YMH219-SpeechApp
    ```
 2. **Visual Studio ile:** `YMH219-SpeechApp.sln` dosyasını açın, NuGet paketlerinin geri yüklenmesini bekleyin ve `F5` ile çalıştırın.
