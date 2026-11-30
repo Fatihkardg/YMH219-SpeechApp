@@ -49,4 +49,4 @@
 
 ## Öğrenci Bilgileri
 - **Adı Soyadı:** Fatih Karadağ
-- **Öğrenci Numarası:** [Öğrenci Numaranızı Yazınız]
+- **Öğrenci Numarası:** 235541040
